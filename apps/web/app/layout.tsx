@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+// Request-time render so server components can read the API_URL service binding.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'NMDPRA Data Product',
   description: 'NMDPRA Data Platform Dashboard',

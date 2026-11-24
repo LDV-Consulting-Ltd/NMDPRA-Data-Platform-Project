@@ -13,5 +13,20 @@ USER airflow
 COPY requirements-airflow.txt /tmp/
 RUN pip install --no-cache-dir -r /tmp/requirements-airflow.txt
 
-ENV PYTHONPATH=/opt/airflow
+COPY pipelines/airflow/dags /opt/airflow/dags
+COPY parsers /opt/airflow/parsers
+COPY core /opt/airflow/core
+COPY scripts /opt/airflow/scripts
+RUN mkdir -p /opt/airflow/data
+
+ENV PYTHONPATH=/opt/airflow \
+    AIRFLOW__CORE__EXECUTOR=LocalExecutor \
+    AIRFLOW__CORE__LOAD_EXAMPLES=false \
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION=false \
+    _AIRFLOW_DB_MIGRATE=true \
+    _AIRFLOW_WWW_USER_CREATE=true
 WORKDIR /opt/airflow
+
+# Vercel routes container traffic to port 80 by default. The Airflow image
+# only allows that bind when the process runs as root (GID 0).
+USER root

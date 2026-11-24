@@ -37,6 +37,7 @@ services:
       - ./pipelines/airflow/dags:/opt/airflow/dags
       - ./data:/opt/airflow/data
       - ./parsers:/opt/airflow/parsers
+      - ./core:/opt/airflow/core
       - ./scripts:/opt/airflow/scripts
     ports:
       - "8080:8080"
@@ -66,6 +67,7 @@ services:
       - ./pipelines/airflow/dags:/opt/airflow/dags
       - ./data:/opt/airflow/data
       - ./parsers:/opt/airflow/parsers
+      - ./core:/opt/airflow/core
       - ./scripts:/opt/airflow/scripts
     command: scheduler
 

@@ -3,8 +3,8 @@
  * Token is read from env on the server; never sent to the browser.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { apiUrl } from '@/lib/api';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const ADMIN_TOKEN = process.env.ADMIN_RUN_TOKEN;
 
 export async function GET(request: NextRequest) {
@@ -18,14 +18,11 @@ export async function GET(request: NextRequest) {
   const limit = request.nextUrl.searchParams.get('limit') || '10';
 
   try {
-    const res = await fetch(
-      `${API_BASE}/v1/admin/pipeline/runs?limit=${limit}`,
-      {
-        headers: {
-          'X-Admin-Token': ADMIN_TOKEN,
-        },
-      }
-    );
+    const res = await fetch(apiUrl('v1/admin/pipeline/runs', { limit }), {
+      headers: {
+        'X-Admin-Token': ADMIN_TOKEN,
+      },
+    });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
