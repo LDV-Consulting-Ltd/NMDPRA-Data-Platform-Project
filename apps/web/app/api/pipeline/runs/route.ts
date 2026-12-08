@@ -3,14 +3,16 @@
  * Token is read from env on the server; never sent to the browser.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { apiUrl } from '@/lib/api';
-
-const ADMIN_TOKEN = process.env.ADMIN_RUN_TOKEN;
+import { backendApiBase } from '@/lib/backend-url';
 
 export async function GET(request: NextRequest) {
+  const ADMIN_TOKEN = process.env.ADMIN_RUN_TOKEN;
   if (!ADMIN_TOKEN) {
     return NextResponse.json(
-      { error: 'Pipeline runs not configured (ADMIN_RUN_TOKEN missing)' },
+      {
+        error: 'Pipeline runs not configured (ADMIN_RUN_TOKEN missing)',
+        detail: 'Set ADMIN_RUN_TOKEN in repo root .env or apps/web/.env.local',
+      },
       { status: 503 }
     );
   }
@@ -18,11 +20,14 @@ export async function GET(request: NextRequest) {
   const limit = request.nextUrl.searchParams.get('limit') || '10';
 
   try {
-    const res = await fetch(apiUrl('v1/admin/pipeline/runs', { limit }), {
-      headers: {
-        'X-Admin-Token': ADMIN_TOKEN,
-      },
-    });
+    const res = await fetch(
+      `${backendApiBase()}/v1/admin/pipeline/runs?limit=${limit}`,
+      {
+        headers: {
+          'X-Admin-Token': ADMIN_TOKEN,
+        },
+      }
+    );
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

@@ -4,15 +4,7 @@
     "api": {
       "root": "apps/api",
       "framework": "fastapi",
-      "entrypoint": "main:app",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "airflow",
-          "format": "url",
-          "env": "AIRFLOW_URL"
-        }
-      ]
+      "entrypoint": "main:app"
     },
     "web": {
       "root": "apps/web",
@@ -25,33 +17,40 @@
           "env": "API_URL"
         }
       ]
-    },
-    "airflow": {
-      "root": ".",
-      "runtime": "container",
-      "entrypoint": "pipelines/airflow/Dockerfile",
-      "command": [
-        "bash",
-        "-c",
-        "export AIRFLOW__WEBSERVER__WEB_SERVER_PORT=\"${PORT:-80}\"; exec airflow webserver"
-      ]
-    }
-  },
-  "daemons": {
-    "airflow-scheduler": {
-      "root": ".",
-      "entrypoint": "pipelines/airflow/Dockerfile",
-      "command": ["/usr/bin/dumb-init", "--", "/entrypoint", "scheduler"],
-      "instances": { "iad1": 1 },
-      "resources": { "requests": { "memory": "4Gi" } }
     }
   },
   "rewrites": [
     {
+      "source": "/api/v1/tanna/(.*)",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/v1/(.*)",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/health",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/openapi.json",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/docs",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/docs/(.*)",
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/redoc",
+      "destination": { "service": "api" }
+    },
+    {
       "source": "/(.*)",
-      "destination": {
-        "service": "web"
-      }
+      "destination": { "service": "web" }
     }
   ]
 }

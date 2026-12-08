@@ -1,25 +1,38 @@
-function readEnv(name: string): string | undefined {
-  return process.env[name];
-}
+import { backendApiBase } from '@/lib/backend-url';
 
-/** Runtime base URL for FastAPI. Vercel injects API_URL via the web → api binding. */
+/**
+ * Resolve API base for fetchApi.
+ * - Server: prefer binding / Docker internal URL (API_URL).
+ * - Browser: same-origin (empty base) when NEXT_PUBLIC_API_URL is unset so
+ *   public rewrites (/v1/*, /health) hit the FastAPI service on this domain.
+ */
 function apiBase(): string {
-  const configured =
-    readEnv('API_URL') || readEnv('NEXT_PUBLIC_API_URL') || 'http://localhost:8000';
-  return configured.endsWith('/') ? configured : `${configured}/`;
-}
-
-export function apiUrl(path: string, params?: Record<string, string>): URL {
-  const url = new URL(path.replace(/^\//, ''), apiBase());
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => value && url.searchParams.set(key, value));
+  if (typeof window === 'undefined') {
+    return backendApiBase();
   }
-  return url;
+  const publicUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (publicUrl && publicUrl.trim()) {
+    return publicUrl.replace(/\/$/, '');
+  }
+  return '';
 }
 
 export async function fetchApi<T>(path: string, params?: Record<string, string>): Promise<T> {
-  const url = apiUrl(path, params);
-  const res = await fetch(url, { next: { revalidate: 60 } });
+  const base = apiBase();
+  let url: URL;
+  if (base) {
+    url = new URL(path, base.endsWith('/') ? base : `${base}/`);
+  } else if (typeof window !== 'undefined') {
+    url = new URL(path, window.location.origin);
+  } else {
+    // Server without binding / env: absolute path on same host is not available;
+    // fall back to local FastAPI for non-Vercel runs.
+    url = new URL(path, 'http://localhost:8000');
+  }
+  if (params) {
+    Object.entries(params).forEach(([k, v]) => v && url.searchParams.set(k, v));
+  }
+  const res = await fetch(url.toString(), { next: { revalidate: 60 } });
   if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
   return res.json();
 }
